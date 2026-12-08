@@ -38,6 +38,11 @@ export async function POST(request) {
   const emailId = event.data && event.data.email_id;
   if (!emailId) return new Response("no id", { status: 200 });
 
+  // The Resend account also receives mail for other domains (Zakify company domains),
+  // and every webhook gets every email. Only handle mail addressed to gear4.my.
+  const toList = [].concat((event.data && event.data.to) || []).map((s) => String(s).toLowerCase());
+  if (!toList.some((a) => /@gear4\.my>?$/.test(a.trim()))) return new Response("not gear4", { status: 200 });
+
   // Fetch the full message (webhooks only carry metadata)
   const r = await fetch(`https://api.resend.com/emails/receiving/${encodeURIComponent(emailId)}`, {
     headers: { Authorization: `Bearer ${RESEND_KEY}` },
